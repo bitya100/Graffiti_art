@@ -1,102 +1,64 @@
-const dns = require('dns'); dns.setDefaultResultOrder('ipv4first');
-require('dotenv').config(); 
 
 const express = require('express');
 const mongoose = require('mongoose');
 const cors = require('cors');
-const path = require('path');
-const http = require('http'); 
-const { Server } = require('socket.io'); 
-
-// ייבוא נתיבים
-const quizRoutes = require('./routes/quizRoutes');
-const userRoutes = require('./routes/userRoutes');
-const resultRoutes = require('./routes/resultRoutes');
-
-const shabbatBlock = require('./middleware/shabbatBlock');
+require('dotenv').config();
 
 const app = express();
-const server = http.createServer(app); 
 
-// הגדרת רשימת האתרים המורשים (כולל נטליפיי וגם ורסל החדש)
-const allowedOrigins = [
-    "https://pro-bitya-reactnode.netlify.app", // האתר בנטליפיי
-    "https://quiz-project-ashy-pi.vercel.app",   // האתר החדש בורסל
-    "http://localhost:5173",
-    "http://localhost:3000"
-];
-
-// הגדרת CORS עבור Express שתומכת במערך כתובות
 app.use(cors({
-    origin: function (origin, callback) {
-        // מאפשר בקשות ללא origin (כמו בדיקות ב-Postman או קבצים פנימיים)
-        if (!origin) return callback(null, true);
-        if (allowedOrigins.indexOf(origin) === -1) {
-            const msg = 'The CORS policy for this site does not allow access from the specified Origin.';
-            return callback(new Error(msg), false);
-        }
-        return callback(null, true);
-    },
-    methods: ["GET", "POST", "PUT", "DELETE"],
-    credentials: true
+  origin: [
+    'http://localhost:5173',
+    process.env.FRONTEND_URL
+  ].filter(Boolean)
 }));
 
-// הגדרת CORS עבור Socket.io עם טריק ה-Ping של רנדר
-const io = new Server(server, { 
-    cors: { 
-        origin: allowedOrigins,
-        methods: ["GET", "POST"],
-        credentials: true
-    },
-    pingInterval: 5000,  // שולח אות חיים מהשרת לדפדפן כל 5 שניות
-    pingTimeout: 3000    // אם אין תגובה תוך 3 שניות, החיבור מתרענן
-});
+app.use(express.json({ limit: '10mb' }));
 
-// מונה משתמשים בזמן אמת
-let activeUsers = 0;
-io.on('connection', (socket) => {
-    activeUsers++;
-    io.emit('updateUserCount', activeUsers); 
+// חיבור MongoDB עם שימוש חוזר בחיבור קיים
+let connectionPromise = null;
 
-    socket.on('disconnect', () => {
-        activeUsers--;
-        io.emit('updateUserCount', activeUsers); 
-    });
-});
+async function connectDB() {
+  if (mongoose.connection.readyState === 1) {
+    return;
+  }
 
-// Middleware בסיסיים
-app.use(express.json({ limit: '50mb' }));
-app.use(express.urlencoded({ limit: '50mb', extended: true }));
+  if (!process.env.MONGO_URI) {
+    throw new Error('MONGO_URI is missing');
+  }
 
-app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
+  if (!connectionPromise) {
+    connectionPromise = mongoose.connect(process.env.MONGO_URI)
+      .catch(error => {
+        connectionPromise = null;
+        throw error;
+      });
+  }
 
-app.use(shabbatBlock);
-
-// הגדרת נתיבי ה-API
-app.use('/api/quizzes', quizRoutes);
-app.use('/api/users', userRoutes);
-app.use('/api/results', resultRoutes);
-app.use('/api/upload', require('./routes/uploadRoutes')); 
-
-app.use((req, res, next) => {
-    res.status(404).json({ message: "הנתיב המבוקש לא נמצא בשרת" });
-});
-
-app.use((err, req, res, next) => {
-    console.error(err.stack);
-    res.status(500).json({ message: "שגיאת שרת פנימית", error: err.message });
-});
-
-const uri = process.env.MONGO_URI;
-if (!uri) {
-    console.error("❌ שגיאה: לא נמצא MONGO_URI בקובץ .env");
-} else {
-    mongoose.connect(uri)
-        .then(() => console.log('✅ התחברנו בהצלחה ל-MongoDB!'))
-        .catch(err => console.error('❌ שגיאה בחיבור למונגו:', err.message));
+  await connectionPromise;
 }
 
-const PORT = process.env.PORT || 3001;
-server.listen(PORT, () => {
-    console.log(`🚀 השרת רץ בפורט ${PORT}`);
+// בדיקת תקינות השרת
+app.get('/api/health', async (req, res) => {
+  try {
+    await connectDB();
+
+    res.json({
+      status: 'ok',
+      database: 'connected'
+    });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({
+      status: 'error',
+      message: 'Server or database connection failed'
+    });
+  }
 });
+
+// נתיב ברירת מחדל
+app.get('/', (req, res) => {
+  res.json({ message: 'Graffiti website API is running' });
+});
+
+module.exports = app;
