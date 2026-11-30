@@ -1,0 +1,86 @@
+
+@import url('https://fonts.googleapis.com/css2?family=Rubik:wght@300;400;500;700;900&display=swap');
+
+* {
+  font-family: 'Rubik', sans-serif !important;
+}
+body {
+  margin: 0;
+  padding: 0;
+  font-family: 'Rubik', sans-serif; /* פונט עברי מודרני ונקי */
+  /* רקע כהה ועשיר עם נטייה לכחול-חלל במקום אפור מונוטוני */
+  background: radial-gradient(circle at top left, #06fe9b3f 0%, #1c008139 50%, #24e6983f 100%);
+  color: white;
+  min-height: 100vh;
+  direction: rtl;
+}
+
+/* עיצוב מותאם לפסי גלילה (Scrollbars) */
+::-webkit-scrollbar {
+  width: 8px;
+}
+::-webkit-scrollbar-track {
+  background: #020617; 
+}
+::-webkit-scrollbar-thumb {
+  background: #40e0d0; 
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #2cb5a6; 
+}
+
+/* מאפס את כל הרווחים של כל האלמנטים */
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow-x: hidden; /* מונע גלילה ימינה-שמאלה בגלל האנימציה */
+  background-color: #4150917d; /* צבע הרקע של האתר שלנו */
+}
+
+/* מאפס את אלמנט השורש של React שתמיד מקבל רווחים בברירת מחדל */
+#root {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  min-height: 100vh;
+}
+
+
+
+
+/* עיצוב לתשובה שגויה - אדום */
+.answer-btn.wrong {
+    background-color: #f44336 !important;
+    color: white;
+    border-color: #d32f2f;
+}
+
+.answer-btn:disabled {
+    cursor: not-allowed;
+}
+/* לעיצוב רקע טשטוש הכדורים */
+#tsparticles canvas {
+  filter: blur(1px);
+}
+
+
+/* העלמת פס הגלילה המכוער מכל הדפדפנים */
+::-webkit-scrollbar {
+  display: none; /* למשתמשי כרום, ספארי ואופרה */
+}
+
+html, body {
+  -ms-overflow-style: none;  /* למשתמשי אדג' */
+  scrollbar-width: none;  /* למשתמשי פיירפוקס */
+}
+
+
